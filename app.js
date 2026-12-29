@@ -227,7 +227,7 @@ function pourquoi(c, q) {
   return null;
 }
 /* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
-const VERSION = 7;
+const VERSION = "7.1";
 const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
 function avant(c, q) {
