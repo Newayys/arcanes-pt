@@ -24,7 +24,7 @@ const AVANT_Q = [
 "Prends du recul sur tout le dialogue. Attention à ne pas le confondre avec le livre X, écrit par le même Platon.",
 "Ion se vante d'être un excellent chef de guerre. Socrate s'étonne : pourquoi personne ne lui confie-t-il d'armée ?",
 /* République X */
-"Socrate et ses amis imaginent depuis neuf livres une cité juste. Au livre X, l'un d'eux lui donne la réplique.",
+"Depuis le livre II, Socrate et ses amis imaginent une cité juste. Au livre X, l'un d'eux lui donne la réplique.",
 "La cité idéale est presque finie. Avant d'aller plus loin, Socrate revient sur une décision déjà prise à propos des poètes.",
 "Pour dire ce qu'est une copie, Socrate prend un meuble tout simple, et se demande combien de sortes il en existe.",
 "Le menuisier fabrique autant de lits qu'il veut. Le dieu, lui, n'en a fait qu'un, et Socrate dit pourquoi.",
@@ -70,7 +70,7 @@ const AVANT_Q = [
 "Jory n'est pas peintre. Il écrit des articles, aime l'argent et le scandale, et vante ses amis quand cela l'arrange.",
 "Claude passe prendre Fagerolles chez ses parents, au Marais. Il regarde la boutique avec dégoût.",
 "Après l'échec du Salon, Claude et Christine quittent Paris sur un coup de tête, pour respirer.",
-"À la campagne, le couple a un enfant. Il est chétif, et ses parents, trop occupés l'un de l'autre, le regardent peu.",
+"À la campagne, le couple a un petit garçon, solide à la naissance. Plus tard, à Paris, il deviendra pâle et chétif.",
 "À la campagne, Christine est heureuse. Elle sent que la peinture est son ennemie, et elle a trouvé comment l'éloigner.",
 "Claude revoit le sculpteur, qui accepte maintenant de petits travaux sans intérêt. L'autre se justifie en une phrase.",
 "De retour à Paris, Claude cherche son grand sujet. Un soir, en marchant, il s'arrête net devant un paysage.",
