@@ -285,7 +285,8 @@ const CITATIONS = [
 {o:"woolf",t:"Il y a l'[indifférence] notoire du monde",qui:"La narratrice",ref:"Un lieu à soi, ch. 3 (p. 90)",x:"Le monde ne demande pas qu'on écrive des poèmes.",k:6},
 {o:"woolf",t:"Il n'y a ni porte, ni serrure, ni verrou que vous puissiez mettre sur la [liberté] de mon esprit",qui:"La narratrice",ref:"Un lieu à soi, ch. 4",x:"La liberté intérieure résiste à l'exclusion.",k:5},
 {o:"woolf",t:"Des deux, le vote et l'argent, l'[argent], je l'avoue, me sembla infiniment plus important",qui:"La narratrice",ref:"Un lieu à soi, ch. 2",x:"L'indépendance matérielle avant tout.",k:4},
-{o:"rep",t:"L'art d'imiter est donc bien [éloigné] du vrai",qui:"Socrate",ref:"Rép. 598b (trad. Chambry)",x:"L'image n'est que le reflet d'un reflet.",k:12}
+{o:"rep",t:"L'art d'imiter est donc bien [éloigné] du vrai",qui:"Socrate",ref:"Rép. 598b (trad. Chambry)",x:"L'image n'est que le reflet d'un reflet.",k:12},
+{o:"zola",t:"Moi, quand il s'agit de cette sacrée peinture, j'[égorgerais] père et mère",qui:"Claude",ref:"L'Œuvre, ch. I, p. 72",x:"Le matin après l'orage, il supplie Christine de reprendre la pose. Il exagère, mais le roman lui donnera presque raison : l'art passe avant les vivants.",k:7,libre:1}
 ];
 
 /* ---------- CHRONOLOGIES ---------- */

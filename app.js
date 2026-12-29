@@ -181,7 +181,7 @@ function pageTexte(o, l) {
   const pg = [N.length ? (N.length > 1 ? "vers les pages " : "vers la page ") + etListe(N) : "", ...new Set(I)].filter(Boolean).join(" ; "), m = S.length ? (S.length > 1 ? "repères " : "repère ") + etListe(S) + " dans la marge" : "";
   const t = [pg, m].filter(Boolean).join(", "); return t.charAt(0).toUpperCase() + t.slice(1);
 }
-const pageCit = i => PAGES.cit[i] ? ", vers la p. " + PAGES.cit[i] : "";
+const pageCit = i => PAGES.cit[i] ? ", vers la p.\u00a0" + PAGES.cit[i] : "";
 const refPage = c => c.ref + (/\bp\. \d/.test(c.ref) ? "" : pageCit(CITATIONS.indexOf(c)));
 const ouPage = q => q.ou + pageCit(q.c);
 const PAGE_NOTE = "Les pages sont celles de l'édition utilisée en cours, à deux pages près. Si ton livre est une autre édition, sers-toi des chapitres. Pour Platon, le repère (534b, 597e…) est imprimé dans la marge de toutes les éditions, et c'est lui qu'on cite dans une copie.";
@@ -238,7 +238,7 @@ function pourquoi(c, q) {
   return null;
 }
 /* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
-const VERSION = "7.4";
+const VERSION = "7.5";
 const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
 function avant(c, q) {
@@ -1000,7 +1000,7 @@ const ficheA = () => `<div class="card"><h2>Français A</h2><p>Une dissertation 
 function renderFiches() {
   S.read[FG] = true; save(); checkBadges();
   let body = "";
-  if (FG === "b") body = ficheB(); else if (FG === "a") body = ficheA();
+  if (FG === "b") body = ficheB(); else if (FG === "cit") body = ficheCit(); else if (FG === "a") body = ficheA();
   else if (FG === "cart") {
     body = `<div class="card"><h3>Pistes d'arguments selon le sujet</h3><p class="small">À ouvrir <b>après</b> avoir analysé la citation. Recopier un plan tout fait est l'un des défauts les plus reprochés par le jury.</p><div class="scroll"><table><thead><tr><th>Si le sujet parle de…</th><th>Certes</th><th>Pour autant</th><th>Dès lors</th></tr></thead><tbody>${SUJETS_CART.map(s => `<tr><td>${esc(s.s)}</td><td>${s.certes.join(", ")}</td><td>${s.pa.join(", ")}</td><td>${s.dl.join(", ")}</td></tr>`).join("")}</tbody></table></div></div>` +
       CARTOUCHES.map(k => `<div class="card"><p class="tiny muted">${esc(k.p)}</p><h3><span class="gold">${k.n}.</span> ${esc(k.t)}</h3>${k.ex.map(e => `<div class="ex"><b class="c-${grp(e.o)}">${esc(OEUVRES[e.o].court)}</b><span>${esc(e.e)}</span></div>`).join("")}</div>`).join("");
@@ -1014,7 +1014,7 @@ function renderFiches() {
     }).join("");
   }
   $("#v-fiches").innerHTML = `<h1 style="margin-top:10px">Fiches</h1>
-  <div class="seg">${[["b", "Français B"], ["platon", "Platon"], ["zola", "Zola"], ["woolf", "Woolf"], ["cart", "Cartouches"], ["a", "Français A"]].map(([k, n]) => `<button aria-pressed="${FG === k}" data-fg="${k}">${n}</button>`).join("")}</div>${body}
+  <div class="seg">${[["b", "Français B"], ["cit", "Citations"], ["platon", "Platon"], ["zola", "Zola"], ["woolf", "Woolf"], ["cart", "Cartouches"], ["a", "Français A"]].map(([k, n]) => `<button aria-pressed="${FG === k}" data-fg="${k}">${n}</button>`).join("")}</div>${body}
   ${FG === "b" || FG === "a" ? "" : `<p class="small muted">${esc(PAGE_NOTE)}</p><p class="tiny muted">Les 20 citations à savoir se retrouvent mot pour mot dans les textes intégraux : Méridier pour l'Ion, Chambry pour la République. Parmi les facultatives, 5 viennent de documents de cours. Les traductions au programme sont celles de Canto (Ion) et de Leroux (République) : en copie, cite ton édition.</p>`}`;
 }
 
@@ -1058,15 +1058,19 @@ const citLigne = q => `<div class="cit"><q>${esc(q.t)}</q><span class="small"><b
 function coeurCarte() {
   const n = COEUR.filter(q => citSue(q.k)).length;
   return `<div class="card"><div class="row sp"><h2>Tes 20 citations</h2><b class="gold">${n}/20 connues</b></div><div class="mur">${COEUR.slice().sort((a, b) => OE_ORDER.indexOf(a.o) - OE_ORDER.indexOf(b.o)).map(q => `<i class="b-${grp(q.o)}" style="opacity:${.14 + cit(q.k).n * .143}"></i>`).join("")}</div>
-  <p class="small">Toujours les mêmes, jamais posées pareil : mot manquant, mot changé, ordre, premières lettres, puis de mémoire.</p><div class="row"><button class="btn pri grow" data-go="coeur">Séance de 15 questions</button><button class="btn" data-kv>Les voir</button></div></div>`;
+  <p class="small">Toujours les mêmes, jamais posées pareil : mot manquant, mot changé, ordre, premières lettres, puis de mémoire.</p><div class="row"><button class="btn pri grow" data-go="coeur">Séance de 15 questions</button><button class="btn grow" data-kv>La liste complète</button></div></div>`;
 }
-function coeurVoir() {
-  if (R) { R.live = false; R = null; }
-  $("#v-jeu").innerHTML = `<div class="row sp" style="padding-top:14px"><h2>Tes 20 citations</h2><button class="btn" data-goto="accueil">Fermer</button></div>
-  <button class="btn pri wide" data-go="coeur">Séance de 15 questions</button>
-  ${["zola", "woolf", "ion", "rep"].map(o => `<div class="card"><h3 class="c-${grp(o)}">${esc(OEUVRES[o].nom)}</h3>${COEUR.filter(q => q.o === o).map(citLigne).join("")}</div>`).join("")}`;
-  show("jeu");
+/* Toutes les citations sur une page : fiche « Citations », ouverte aussi depuis l'accueil */
+const citDetail = q => `<details class="pers"><summary><q>${esc(q.t)}</q><span class="small"><b>${esc(q.qui)}</b> · ${esc(ouPage(q))}</span></summary><p class="small">${riche(HIST_CIT[q.k])}</p>${q.n ? `<p class="small muted">${esc(q.n)}</p>` : ""}<p class="small pqe"><b>Elle sert à dire :</b> ${esc(q.a.join(" Ou : "))}</p><span class="row">${pts(q)}<span class="tiny muted">${cit(q.k).j.length >= 3 ? "sue par cœur, trois jours différents" : NIV[cit(q.k).n]}</span></span></details>`;
+const citAutre = c => `<div class="cit"><q>${esc(fill(c.t))}</q><span class="small"><b>${esc(c.qui)}</b> · ${esc(refPage(c))}</span><span class="small muted">${esc(c.x)} <span class="gold">Cartouche ${c.k}</span></span></div>`;
+function ficheCit() {
+  const T = CITATIONS.filter(c => c.libre);
+  return `<div class="card"><h2>Toutes tes citations</h2><p class="small">Les 20 à savoir par cœur. Touche une citation pour lire ce qui se passe à ce moment-là et à quoi elle sert dans ta copie. Elles sont dans l'ordre du livre.</p><button class="btn pri wide" data-go="coeur">M'entraîner sur ces 20</button></div>
+  ${["zola", "woolf", "ion", "rep"].map(o => { const rang = q => { const m = q.ou.match(/(\d{3}[a-e])/); return m ? ste(m[1]) : PAGES.cit[q.c]; }, L = COEUR.filter(q => q.o === o).sort((a, b) => rang(a) - rang(b)); return `<div class="card citl"><div class="row sp"><h2 class="c-${grp(o)}">${esc(OEUVRES[o].nom)}</h2><b class="small muted">${L.length} citations</b></div>${L.map(citDetail).join("")}</div>`; }).join("")}
+  ${T.length ? `<div class="card"><h2>Trouvées dans le livre</h2><p class="small muted">Tes trouvailles. Le jeu ne les demande pas encore.</p>${T.map(citAutre).join("")}</div>` : ""}
+  <div class="card"><h2>En plus, facultatif</h2>${["zola", "woolf", "ion", "rep"].map(o => { const L = CITATIONS.filter((c, i) => c.o === o && !c.libre && !APPRISES.has(i)); return `<details class="fz"><summary><span class="c-${grp(o)}">${esc(OEUVRES[o].nom)}</span><b>${L.length}</b></summary>${L.map(citAutre).join("")}</details>`; }).join("")}</div>`;
 }
+function coeurVoir() { if (R) { R.live = false; R = null; } FG = "cit"; if (location.hash === "#fiches") route(); else location.hash = "#fiches"; }
 
 /* ================= Vis L'Œuvre (histoire à choix) ================= */
 let HV = null; // { fini: choix affiché, ordre, inter }
