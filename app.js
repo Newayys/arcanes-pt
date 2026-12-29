@@ -197,7 +197,7 @@ function lieuHTML(L, court) {
   }).join("")}</div>`;
 }
 /* ----- Exercices propres aux épreuves ----- */
-const mc = (q, extra) => { const ch = shuffle([q.c, ...q.w]); return Object.assign({ kind: "mc", prompt: q.q, choices: ch, ans: ch.indexOf(q.c), x: q.x }, extra); };
+const mc = (q, extra) => { const ch = shuffle([q.c, ...q.w]); return Object.assign({ kind: "mc", prompt: q.q, choices: ch, ans: ch.indexOf(q.c), x: q.x, w0: q.w }, extra); };
 SUJETS.forEach((u, i) => u.steps.forEach((q, j) => { add("s" + i + "-" + j, "all", j < 2 ? 2 : 3, "an", () => mc(q, { step: q.t, quote: u.cit, src: u.src, ep: u.ep, txt: u.txt })); BANK[BANK.length - 1].ep = u.ep; }));
 /* Réflexes tirés des rapports de jury de Français B (jury.js) */
 JURY.forEach((q, i) => { add("jb" + i, "all", "gl".includes(q.k) ? 1 : 2, "jb", () => mc(q, { step: q.t, quote: q.s, fam: q.k })); BANK[BANK.length - 1].fam = q.k; });
@@ -209,6 +209,27 @@ for (let i = 0; i < 6; i++) add("mo" + i, "all", 2, "mo", () => {
   if (i < 4) { const t = i < 2 ? pick(PIEGES) : cut(fill(pick(CITATIONS.filter(c => !c.t.includes("…"))).t), 90).replace(/…$/, ""); const n = wc(t), naive = t.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length; const set = [...new Set([naive, n - 1, n + 1, n + 2, n - 2])].filter(v => v !== n && v > 0).slice(0, 3); const ch = [n, ...set].sort((a, b) => a - b); return { kind: "mc", prompt: "Combien de mots le jury compte-t-il ?", quote: t, choices: ch.map(String), ans: ch.indexOf(n), x: "Une apostrophe ou un trait d'union sépare deux mots : « l'art » = 2, « c'est-à-dire » = 4. Exceptions : « aujourd'hui » = 1, « a-t-il » = 2." }; }
   const N = 100 + 10 * Math.floor(rnd() * 11), good = (N * .9) + " à " + (N * 1.1); const ch = shuffle([good, (N - 10) + " à " + (N + 10), (N * .8) + " à " + (N * 1.2), N + " à " + (N * 1.1)].filter((v, k, a) => a.indexOf(v) === k)); return { kind: "mc", prompt: "Résumé demandé en " + N + " mots, marge de 10 %. Combien de mots as-tu le droit d'écrire ?", choices: ch, ans: ch.indexOf(good), x: "10 % de " + N + " = " + N / 10 + ". En 2026, 219 copies ont perdu de 1 à 4 points pour le nombre de mots." };
 });
+/* « À quoi ça sert » : intérêt de la réponse, phrase pour la copie, et pourquoi le choix fait est faux (pourquoi.js) */
+const USAGE = {}; USAGES.forEach(([ids, p, e]) => ids.split(" ").forEach(id => USAGE[id] = [p, e]));
+const ORD_US = { or3: "q74", or5: "q104", or6: "q114", or8: "q24", or9: "q33", or11: "q6" };
+const ROM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const autreEx = (k, o) => { const e = k.ex.filter(x => x.o !== o)[0]; return e ? "À comparer avec " + OEUVRES[e.o].nom + " : " + e.e + "." : ""; };
+function pourquoi(c, q) {
+  const id = c.id, t = c.type;
+  if (POURQUOI[id]) return { p: POURQUOI[id][0], e: POURQUOI[id][1], n: POURQUOI[id][2] };
+  if (USAGE[id]) return { p: USAGE[id][0], e: USAGE[id][1], oe: true };
+  if (t === "mo") return { p: PQ_MO[0], e: PQ_MO[1] };
+  if (t === "or") { const u = USAGE[ORD_US[id]] || PQ_ORDRE[c.o]; return { p: u[0], e: u[1], oe: true }; }
+  if (t === "hi") { const u = USAGE["fpzola" + ROM.indexOf(HISTOIRE[+id.slice(2)].c)] || PQ_HIST; return { p: u[0], e: u[1], oe: true }; }
+  if (t === "ce") { const k = CARTOUCHES[+id.slice(2).split("-")[0] - 1], e = k.ex[+id.split("-")[1]]; return { p: "Choisir l'exemple qui prouve exactement ton argument t'évite de devoir l'expliquer longuement. Un exemple juste mais mal placé ne rapporte rien.", e: autreEx(k, e.o), oe: true }; }
+  const ci = t === "kc" ? coeur(q.k).c : ["co", "ct", "cq", "ck"].includes(t) ? +id.slice(2) : -1;
+  if (ci >= 0) { const d = CITATIONS[ci], k = CARTOUCHES[d.k - 1], cq = COEUR.find(z => z.c === ci); return { p: "Sors-la quand le sujet touche à cette idée : « " + k.t.charAt(0).toLowerCase() + k.t.slice(1) + " ». Courte, située et commentée, elle devient une preuve. " + autreEx(k, d.o), e: cq ? PQ_CIT[cq.k] : "", oe: true }; }
+  return null;
+}
+function pqHTML(P, faux) {
+  if (!P) return "";
+  return (faux ? `<p class="small pqf"><b>Ton choix :</b> ${esc(faux)}</p>` : "") + `<div class="pq"><b>${P.oe ? "En dissertation" : "À quoi ça sert"}</b><p>${esc(P.p)}</p>${P.e ? `<p class="pqe">${esc(P.e)}</p>` : ""}</div>`;
+}
 const cardsOf = g => BANK.filter(c => c.o !== "all" && grp(c.o) === g);
 
 /* ================= Répétition espacée ================= */
@@ -596,7 +617,7 @@ function answer(i) {
   } else {
     R.combo = 0; beep("ko");
     if (R.M.lives) { R.lives--; if (R.lives <= 0 && R.jk?.rente) { R.jk.rente--; R.lives = 1; popText("Rente de 500 livres !"); } }
-    R.log.push({ q, chosen: i, l: lieuxDe(R.card.id, q) });
+    R.log.push({ q, chosen: i, l: lieuxDe(R.card.id, q), pq: pourquoi(R.card, q) });
   }
   if (R.M.infinite && ok && !R.bossQ) R.floor++;
   if (R.M.exam) R.combo = 0;
@@ -610,17 +631,13 @@ function answer(i) {
   const verdict = ok ? `Juste ! <span class="small">+${pts}</span>` : i === -1 ? "Temps écoulé" : "Faux";
   const dead = R.M.lives && R.lives <= 0, LX = lieuxDe(R.card.id, q);
   if (R.M.fast) { $("#fb").innerHTML = LX ? `<p class="small"><b class="gold">Dans le livre :</b> ${esc(lieuCourt(LX))}</p>` : ""; autoT = setTimeout(() => R.bossQ ? bossNext(ok) : nextQ(), ok ? 450 : 1500); return; }
-  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"}" id="fbx"><div class="v">${verdict}</div>${right}<p class="small">${esc(q.x)}</p>${lieuHTML(LX)}${ok && !dead && R.M.infinite && !R.bossQ ? '<div class="auto"><i id="autobar"></i></div>' : ""}<button class="btn ${dead ? "pri" : ""} wide" id="go">${dead ? "Voir le bilan" : "Continuer"}</button></div>`;
+  const PQ = pourquoi(R.card, q), faux = !ok && i >= 0 && PQ?.n && q.w0 ? PQ.n[q.w0.indexOf(q.choices[i])] : "";
+  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"}" id="fbx"><div class="v">${verdict}</div>${right}<p class="small">${esc(q.x)}</p>${pqHTML(PQ, faux)}${lieuHTML(LX)}<button class="btn ${dead ? "pri" : ""} wide" id="go">${dead ? "Voir le bilan" : "Continuer"}</button></div>`;
   const hw = $("#hudw"); if (hw) hw.innerHTML = hud();
   const cont = () => { clearTimeout(autoT); if (R.bossQ) return bossNext(ok); if (dead) return endRun(); nextQ(); };
   $("#go").onclick = cont;
   $("#go").focus({ preventScroll: true });
   $("#fbx").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  if (ok && !dead && R.M.infinite && !R.bossQ) {
-    const D = LX ? 5000 : 2200; const bar = $("#autobar"); bar.style.transition = `width ${D}ms linear`; requestAnimationFrame(() => bar.style.width = "100%");
-    autoT = setTimeout(cont, D);
-    $("#fbx").addEventListener("pointerdown", e => { if (e.target.id !== "go") { clearTimeout(autoT); bar.style.transition = "none"; bar.style.width = "0"; } }, { once: true });
-  }
 }
 function useJoker(k) {
   if (!R || R.answered || !R.jk?.[k]) return;
@@ -703,7 +720,7 @@ function endRun() {
     <div class="stats"><div><b>×${comboMult(R.maxCombo)}</b><span>combo max ${R.maxCombo}</span></div><div><b>${S.streak.n}</b><span>jours de suite</span></div><div><b>${LIGUES[ligue()][0]}</b><span>ligue</span></div></div>
     <div class="row"><button class="btn pri grow" data-again>Rejouer</button>${M.exam ? '<button class="btn grow" data-goto="atelier">Écrire</button>' : ""}<button class="btn grow" data-home>Accueil</button></div>
   </div>
-  ${errs.length ? `<div class="card"><h3>À retenir de cette partie</h3><p class="small muted">Ces questions reviendront dans ta révision ciblée.</p>${errs.map(e => `<div class="err"><b>${esc(e.q.prompt)}</b>${e.q.quote ? `<span class="muted">« ${esc(fill(e.q.quote.replace(/<u><\/u>/, "…")))} »</span>` : ""}${e.q.kind === "order" ? "" : `<span class="good">${esc(e.q.sue || e.q.choices[e.q.ans])}</span>`}<span>${esc(e.q.x)}</span>${e.l ? `<span class="small"><b class="gold">Dans le livre :</b> ${esc(lieuCourt(e.l))}</span>` : ""}</div>`).join("")}</div>` : `<div class="card"><h3>Sans faute.</h3><p class="small muted">Monte la difficulté : vise l'étage suivant.</p></div>`}`;
+  ${errs.length ? `<div class="card"><h3>À retenir de cette partie</h3><p class="small muted">Ces questions reviendront dans ta révision ciblée.</p>${errs.map(e => `<div class="err"><b>${esc(e.q.prompt)}</b>${e.q.quote ? `<span class="muted">« ${esc(fill(e.q.quote.replace(/<u><\/u>/, "…")))} »</span>` : ""}${e.q.kind === "order" ? "" : `<span class="good">${esc(e.q.sue || e.q.choices[e.q.ans])}</span>`}<span>${esc(e.q.x)}</span>${e.pq ? `<span class="small"><b class="gold">${e.pq.oe ? "En dissertation" : "À quoi ça sert"} :</b> ${esc(e.pq.p)}</span>` : ""}${e.l ? `<span class="small"><b class="gold">Dans le livre :</b> ${esc(lieuCourt(e.l))}</span>` : ""}</div>`).join("")}</div>` : `<div class="card"><h3>Sans faute.</h3><p class="small muted">Monte la difficulté : vise l'étage suivant.</p></div>`}`;
   R.again = [R.kind, M];
 }
 
