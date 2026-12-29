@@ -238,7 +238,7 @@ function pourquoi(c, q) {
   return null;
 }
 /* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
-const VERSION = "7.6";
+const VERSION = "7.7";
 const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
 function avant(c, q) {
@@ -1011,7 +1011,7 @@ function momentsDe(o, i) {
 function partieLongue(o, i, t, x) {
   const D = DETAIL[o][i], M = momentsDe(o, i), f = o === "zola" ? FILM.findIndex(c => t.startsWith(c.c + " ")) : -1;
   return `<details class="part chap"><summary><h3>${esc(t)}</h3>${PAGES.ch[o] ? `<span class="small pg">Pages ${PAGES.ch[o][i][0]} à ${PAGES.ch[o][i][1]}</span>` : ""}<span class="small">${esc(x)}</span></summary>
-  <div class="long">${f >= 0 ? `<button class="btn pri" data-film="${f}">${ICON.play} Voir ce chapitre en images</button>` : ""}${D.p.map(p => `<p>${riche(p)}</p>`).join("")}
+  <div class="long">${f >= 0 ? `<button class="btn pri" data-film="${f}">${ICON.play} Voir ce chapitre en images</button>` : ""}${/\{\d/.test(D.p[0]) ? `<p class="small">Après chaque moment, la page où le lire dans le livre (à 2 pages près).</p>` : ""}${D.p.map(p => `<p>${riche(p).replace(/ \{(\d+)\}/g, `\u00a0<span class="pgr">p.\u00a0$1</span>`)}</p>`).join("")}
   <p class="ret"><b>Dans ta copie.</b> ${riche(D.b)}</p>
   ${M.length ? `<div><h3>Retrouver les moments</h3><ul class="mom">${M.map(m => `<li><b>${m.g ? "p. " + m.g : esc(m.r)}</b><span>${rich(m.t)}</span></li>`).join("")}</ul></div>` : ""}</div></details>`;
 }
@@ -1116,18 +1116,18 @@ function jauges(j, d) {
 const enTete = (t, k) => `<div class="row sp" style="padding-top:14px"><h2>${t}</h2><button class="btn" data-${k}="quit">Fermer</button></div>`;
 /* ================= Le film : un chapitre en scènes dessinées ================= */
 let FI = null;
-const svgSeul = (s, p) => s.replace(/id="(\w+)"/g, `id="${p}$1"`).replace(/url\(#(\w+)\)/g, `url(#${p}$1)`);
-const carteFilm = () => { const c = FILM[0]; return `<div class="card"><div class="ecran fixe">${svgSeul(c.s[0].svg, "h-")}</div><h2>L'Œuvre en images</h2><p class="small">Chapitre ${c.c}, ${esc(c.t)} : ${c.s.length} scènes animées, dans l'ordre du livre, avec les pages.</p><button class="btn pri" data-film="0">${ICON.play} Voir le chapitre ${c.c}</button></div>`; };
+const carteFilm = () => { const c = FILM[0]; return `<div class="card"><div class="ecran fixe">${c.s[0].svg}</div><h2>L'Œuvre en images</h2><p class="small">Chapitre ${c.c}, ${esc(c.t)} : ${c.s.length} scènes en tableaux du XIXe siècle, dans l'ordre du livre, avec les pages.</p><button class="btn pri" data-film="0">${ICON.play} Voir le chapitre ${c.c}</button></div>`; };
 function renderFilm(haut = true) {
   if (R) { R.live = false; R = null; }
   const c = FILM[FI.c], n = c.s.length, s = c.s[FI.i], fin = FI.i === n - 1, dos = s.dos && FI.dos, z = dos ? s.zones[FI.z] : null;
   $("#v-jeu").innerHTML = `${enTete("Chapitre " + c.c, "film")}
   <div class="film"><div class="fbar">${c.s.map((x, k) => `<button class="${k < FI.i ? "vu" : k === FI.i ? "on" : ""}" data-film="s${k}" aria-label="Scène ${k + 1} : ${esc(x.t)}"><i></i></button>`).join("")}</div>
-  <div class="ecran">${dos ? s.dos + s.zones.map((q, k) => `<button class="pt" style="left:${q[0]}%;top:${q[1]}%" data-film="z${k}" aria-label="${esc(q[2])}" aria-pressed="${k === FI.z}"><i>${k + 1}</i></button>`).join("") : s.svg}</div>
+  <div class="ecran ${dos ? "large" : ""}">${dos ? `<div class="zoom ${z ? "pres" : ""}" ${z ? `style="transform-origin:${z[4] || z[0]}% ${z[5] || z[1]}%"` : ""}>${s.dos}</div>` + (z ? `<button class="loin" data-film="z-1">Vue entière</button>` : s.zones.map((q, k) => `<button class="pt" style="left:${q[0]}%;top:${q[1]}%" data-film="z${k}" aria-label="${esc(q[2])}"><i>${k + 1}</i></button>`).join("")) : s.svg}</div>
+  <p class="cred">${riche(dos ? s.cr2 : s.cr)}</p>
   <div class="row sp"><h2>${dos ? "<i>Plein air</i>" : esc(s.t)}</h2><span class="small pg">page ${dos ? 86 : s.g}</span></div>
   <p>${riche(dos ? s.n2 : s.n)}</p>
-  ${s.dos ? (dos ? (z ? `<div class="card"><h3>${FI.z + 1}. ${esc(z[2])}</h3><p>${riche(z[3])}</p></div>` : "") + `<button class="btn" data-film="dos">Le remettre contre le mur</button>` : `<button class="btn pri" data-film="dos">Retourner la toile</button>`) : ""}
-  ${s.d ? `<div class="dlg">${s.d.map(([q, x]) => `<p class="${q === "Claude" ? "moi" : ""}"><b>${esc(q)}</b>«\u00a0${esc(x)}\u00a0»</p>`).join("")}</div>` : ""}
+  ${s.dos ? (dos ? (z ? `<div class="card"><h3>${FI.z + 1}. ${esc(z[2])}</h3><p>${riche(z[3])}</p></div>` : "") + `<div class="noms">${s.zones.map((q, k) => `<button class="btn" data-film="z${k}" aria-pressed="${k === FI.z}">${k + 1}. ${esc(q[2])}</button>`).join("")}</div><figure class="card vrai"><img src="img/manet.webp" alt="Édouard Manet, Le Déjeuner sur l'herbe, 1863" loading="lazy"><figcaption><h3>Le vrai tableau derrière le roman</h3><p>${riche(s.vrai)}</p><p class="cred">Édouard Manet, <i>Le Déjeuner sur l'herbe</i>, 1863, musée d'Orsay</p></figcaption></figure><button class="btn" data-film="dos">Le remettre contre le mur</button>` : `<button class="btn pri" data-film="dos">Retourner la toile</button>`) : ""}
+  ${s.d ? `<div class="dlg">${s.d.map(([q, x]) => `<p class="${q === "Claude" ? "moi" : ""}"><img src="img/${q === "Claude" ? "claude" : "christine"}.webp" alt=""><b>${esc(q)}</b>«\u00a0${esc(x)}\u00a0»</p>`).join("")}</div>` : ""}
   <p class="ret"><b>À retenir.</b> ${riche(s.r)}</p>
   <div class="fnav">${FI.i ? `<button class="btn" data-film="s${FI.i - 1}">Retour</button>` : ""}<button class="btn grow ${s.dos && !dos ? "" : "pri"}" data-film="${fin ? "quiz" : "s" + (FI.i + 1)}">${fin ? "Vérifier : " + c.quiz.length + " questions" : "Scène suivante"}</button></div></div>`;
   show("jeu"); if (haut) window.scrollTo(0, 0);
