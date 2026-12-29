@@ -1,6 +1,6 @@
 /* Contenu du jeu. Œuvres : ion, rep (Platon), zola, woolf.
-   Citations vérifiées dans les textes du projet : Ion trad. Méridier, République X trad. Chambry
-   (ou formulation du prof avec sa page), L'Œuvre éd. Charpentier, Un lieu à soi trad. Darrieussecq. */
+   Citations vérifiées dans les textes intégraux : Ion trad. Méridier, République X trad. Chambry
+   (ou document de cours), L'Œuvre éd. Charpentier, Un lieu à soi trad. Darrieussecq. */
 const OEUVRES = {
   ion:   { nom: "Ion", auteur: "Platon", groupe: "platon", court: "Ion" },
   rep:   { nom: "République X", auteur: "Platon", groupe: "platon", court: "Rép. X" },
