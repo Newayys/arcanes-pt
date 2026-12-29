@@ -238,7 +238,7 @@ function pourquoi(c, q) {
   return null;
 }
 /* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
-const VERSION = "7.5";
+const VERSION = "7.6";
 const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
 function avant(c, q) {
@@ -458,6 +458,7 @@ function renderHome() {
   ${webCarte()}
   ${carteB()}
   ${coeurCarte()}
+  ${carteFilm()}
   <div class="card vivre">
     ${toileSVG(enCours() ? S.hi.i : 25, enCours() ? S.hi.j : [80, 60, 60])}
     <h2>Vis L'Œuvre</h2>
@@ -997,6 +998,23 @@ const ficheA = () => `<div class="card"><h2>Français A</h2><p>Une dissertation 
   <div class="part"><h3>Ce qui en fait gagner</h3><p class="small">Dégager le sens global avant les mots, retrouver les liens entre les phrases, une problématique née de cette analyse, un court bilan à la fin de chaque partie, un exemple nouveau qui apporte une nuance.</p></div>
   <div class="part"><h3>Attention au thème</h3><p class="small">Le sujet porte sur l'un des <b>deux</b> thèmes du programme. Ce jeu ne prépare que « Les arcanes de la création ». L'autre est « Expériences de la nature » (Canguilhem, Verne, Haushofer).</p></div></div>
   <div class="card"><h3>Sources</h3><p class="small">${LIEN("a", 2025)}, ${LIEN("a", 2024)}, ${LIEN("a", 2023)}.</p></div>`;
+/* Une partie de l'œuvre : l'essentiel, puis le résumé détaillé quand on appuie dessus */
+const REF0 = t => (t.match(/\((\d{3}[a-e])/) || [])[1];
+function momentsDe(o, i) {
+  const P = FICHES[o].parties;
+  return (FRISE[o] || []).map((m, k) => ({ ...m, g: (PAGES.frise[o] || [])[k] })).filter(m => {
+    if (o === "zola") return m.r === "ch. " + P[i][0].split(" ")[0];
+    if (o === "woolf") return m.r === "ch. " + (i + 1);
+    return m.r >= REF0(P[i][0]) && (!P[i + 1] || m.r < REF0(P[i + 1][0]));
+  });
+}
+function partieLongue(o, i, t, x) {
+  const D = DETAIL[o][i], M = momentsDe(o, i), f = o === "zola" ? FILM.findIndex(c => t.startsWith(c.c + " ")) : -1;
+  return `<details class="part chap"><summary><h3>${esc(t)}</h3>${PAGES.ch[o] ? `<span class="small pg">Pages ${PAGES.ch[o][i][0]} à ${PAGES.ch[o][i][1]}</span>` : ""}<span class="small">${esc(x)}</span></summary>
+  <div class="long">${f >= 0 ? `<button class="btn pri" data-film="${f}">${ICON.play} Voir ce chapitre en images</button>` : ""}${D.p.map(p => `<p>${riche(p)}</p>`).join("")}
+  <p class="ret"><b>Dans ta copie.</b> ${riche(D.b)}</p>
+  ${M.length ? `<div><h3>Retrouver les moments</h3><ul class="mom">${M.map(m => `<li><b>${m.g ? "p. " + m.g : esc(m.r)}</b><span>${rich(m.t)}</span></li>`).join("")}</ul></div>` : ""}</div></details>`;
+}
 function renderFiches() {
   S.read[FG] = true; save(); checkBadges();
   let body = "";
@@ -1008,7 +1026,7 @@ function renderFiches() {
     const oes = GROUPES[FG].oe;
     const tabs = `<div class="seg">${[["res", "Résumé"], ["not", FG === "zola" ? "Personnages" : "Notions"], ["cit", "Citations"]].map(([k, n]) => `<button aria-pressed="${FT === k}" data-ft="${k}">${n}</button>`).join("")}</div>`;
     body = tabs + oes.map(o => { const F = FICHES[o];
-      if (FT === "res") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2><p>${esc(F.intro)}</p>${F.parties.map(([t, x], i) => `<div class="part"><h3>${esc(t)}</h3>${PAGES.ch[o] ? `<p class="small pg">Pages ${PAGES.ch[o][i][0]} à ${PAGES.ch[o][i][1]}</p>` : ""}<p class="small">${esc(x)}</p></div>`).join("")}</div>`;
+      if (FT === "res") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2><p>${esc(F.intro)}</p><p class="small muted">Touche ${o === "ion" || o === "rep" ? "une partie" : "un chapitre"} pour lire le résumé détaillé.</p>${F.parties.map(([t, x], i) => partieLongue(o, i, t, x)).join("")}</div>`;
       if (FT === "not") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2>${o === "zola" ? `<p class="small muted">Touche un nom pour lire son parcours dans le roman.</p>` + Object.values(PERSOS).filter(p => p.o === "zola").map(p => `<details class="pers"><summary>${esc(p.n)}<span class="small muted">${esc(p.q)}</span></summary>${ficheP(p)}</details>`).join("") : F.notions.map(([n, d]) => `<div class="ex" style="grid-template-columns:120px minmax(0,1fr)"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join("")}</div>`;
       return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2>${COEUR.filter(q => q.o === o).map(citLigne).join("")}<details class="fz"><summary><span>Les autres citations, facultatives</span></summary>${CITATIONS.filter((c, i) => c.o === o && !APPRISES.has(i)).map(c => `<div class="cit"><q>${esc(fill(c.t))}</q><span class="small"><b>${esc(c.qui)}</b> · ${esc(refPage(c))}</span><span class="small muted">${esc(c.x)} <span class="gold">Cartouche ${c.k}</span></span></div>`).join("")}</details></div>`;
     }).join("");
@@ -1096,6 +1114,32 @@ function jauges(j, d) {
   return `<div class="jauges">${JAUGES.map(([n, c], k) => `<div><span>${n}${d && d[k] ? ` <b class="${d[k] > 0 ? "okt" : "kot"}">${d[k] > 0 ? "+" : "−"}</b>` : ""}</span><div class="bar"><i style="width:${j[k]}%;background:var(${c})"></i></div></div>`).join("")}</div>`;
 }
 const enTete = (t, k) => `<div class="row sp" style="padding-top:14px"><h2>${t}</h2><button class="btn" data-${k}="quit">Fermer</button></div>`;
+/* ================= Le film : un chapitre en scènes dessinées ================= */
+let FI = null;
+const svgSeul = (s, p) => s.replace(/id="(\w+)"/g, `id="${p}$1"`).replace(/url\(#(\w+)\)/g, `url(#${p}$1)`);
+const carteFilm = () => { const c = FILM[0]; return `<div class="card"><div class="ecran fixe">${svgSeul(c.s[0].svg, "h-")}</div><h2>L'Œuvre en images</h2><p class="small">Chapitre ${c.c}, ${esc(c.t)} : ${c.s.length} scènes animées, dans l'ordre du livre, avec les pages.</p><button class="btn pri" data-film="0">${ICON.play} Voir le chapitre ${c.c}</button></div>`; };
+function renderFilm(haut = true) {
+  if (R) { R.live = false; R = null; }
+  const c = FILM[FI.c], n = c.s.length, s = c.s[FI.i], fin = FI.i === n - 1, dos = s.dos && FI.dos, z = dos ? s.zones[FI.z] : null;
+  $("#v-jeu").innerHTML = `${enTete("Chapitre " + c.c, "film")}
+  <div class="film"><div class="fbar">${c.s.map((x, k) => `<button class="${k < FI.i ? "vu" : k === FI.i ? "on" : ""}" data-film="s${k}" aria-label="Scène ${k + 1} : ${esc(x.t)}"><i></i></button>`).join("")}</div>
+  <div class="ecran">${dos ? s.dos + s.zones.map((q, k) => `<button class="pt" style="left:${q[0]}%;top:${q[1]}%" data-film="z${k}" aria-label="${esc(q[2])}" aria-pressed="${k === FI.z}"><i>${k + 1}</i></button>`).join("") : s.svg}</div>
+  <div class="row sp"><h2>${dos ? "<i>Plein air</i>" : esc(s.t)}</h2><span class="small pg">page ${dos ? 86 : s.g}</span></div>
+  <p>${riche(dos ? s.n2 : s.n)}</p>
+  ${s.dos ? (dos ? (z ? `<div class="card"><h3>${FI.z + 1}. ${esc(z[2])}</h3><p>${riche(z[3])}</p></div>` : "") + `<button class="btn" data-film="dos">Le remettre contre le mur</button>` : `<button class="btn pri" data-film="dos">Retourner la toile</button>`) : ""}
+  ${s.d ? `<div class="dlg">${s.d.map(([q, x]) => `<p class="${q === "Claude" ? "moi" : ""}"><b>${esc(q)}</b>«\u00a0${esc(x)}\u00a0»</p>`).join("")}</div>` : ""}
+  <p class="ret"><b>À retenir.</b> ${riche(s.r)}</p>
+  <div class="fnav">${FI.i ? `<button class="btn" data-film="s${FI.i - 1}">Retour</button>` : ""}<button class="btn grow ${s.dos && !dos ? "" : "pri"}" data-film="${fin ? "quiz" : "s" + (FI.i + 1)}">${fin ? "Vérifier : " + c.quiz.length + " questions" : "Scène suivante"}</button></div></div>`;
+  show("jeu"); if (haut) window.scrollTo(0, 0);
+}
+function filmClic(k) {
+  if (k === "quit") { FI = null; if (location.hash === "#accueil") route(); else location.hash = "#accueil"; return; }
+  if (/^\d+$/.test(k)) { FI = { c: +k, i: 0, dos: false, z: -1 }; return renderFilm(); }
+  if (k === "quiz") { const c = FILM[FI.c], ids = c.quiz; FI = null; return startRun("train", { title: "Chapitre " + c.c, count: ids.length, mk: () => ids.map(x => BANK.find(q => q.id === x)) }); }
+  if (k === "dos") { FI.dos = !FI.dos; FI.z = -1; return renderFilm(false); }
+  if (k[0] === "z") { FI.z = +k.slice(1); return renderFilm(false); }
+  FI.i = +k.slice(1); FI.dos = false; FI.z = -1; renderFilm();
+}
 function histoireMenu() {
   if (R) { R.live = false; R = null; }
   HV = {}; const e = enCours();
@@ -1238,6 +1282,7 @@ document.addEventListener("click", e => {
   if (d.ecr && R && !R.answered) { const v = $("#ecr").value; if (d.ecr === "ok" && motsNus(v).length < 2) return toast("Écris d'abord la citation."); R.q.cmp = compare(R.q.sue, d.ecr === "ok" ? v : ""); return answer(d.ecr === "ok" && R.q.cmp.ok); }
   if (d.hi) return histoireClic(d.hi);
   if (d.fz) return friseClic(d.fz);
+  if (d.film) return filmClic(d.film);
   if (d.goto) { if (d.fiche) FG = d.fiche; if (R) R.live = false; R = null; if (location.hash === "#" + d.goto) route(); else location.hash = "#" + d.goto; return; }
   if (d.go) return startRun(d.go);
   if (d.i !== undefined && R && !R.answered) return answer(+d.i);

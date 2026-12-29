@@ -270,6 +270,57 @@ ol.par span{display:block;color:var(--gold);font-size:13px;font-weight:700}
 #go{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0));z-index:3;box-shadow:0 0 0 6px var(--bg2),0 -14px 18px 4px var(--bg2)}
 .vers{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 0}
 a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+/* Film : les animations ne touchent que transform et opacity */
+.ecran{position:relative;border-radius:16px;overflow:hidden;background:#0E0A1C;aspect-ratio:4/3;border:1px solid var(--line)}
+.ecran>svg{display:block;width:100%;height:100%}
+.film{display:flex;flex-direction:column;gap:12px}
+.fbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.fbar button{height:28px;padding:11px 0;background:none;border:0}.fbar i{display:block;height:6px;border-radius:9px;background:var(--line)}.fbar .vu i{background:var(--gold)}.fbar .on i{background:var(--gold2)}
+.film h2{font-size:25px}.film p{line-height:1.5}
+.dlg{display:flex;flex-direction:column;gap:7px}.dlg p{margin:0;padding:9px 12px;border-radius:14px 14px 14px 4px;background:var(--card);max-width:92%;align-self:flex-start}.dlg p.moi{align-self:flex-end;border-radius:14px 14px 4px 14px;background:#33295A}.dlg b{display:block;font-size:13px;color:var(--gold)}
+.film .ret{border-left:3px solid var(--good);padding-left:11px}
+.fnav{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.pt{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;display:grid;place-items:center}.pt i{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#1B1408;font:800 15px/28px var(--fb);font-style:normal;text-align:center;box-shadow:0 0 0 4px #0008}.pt[aria-pressed=true] i{background:#fff;box-shadow:0 0 0 4px var(--gold)}
+@keyframes f-pluie{to{transform:translate(-80px,300px)}}
+@keyframes f-ecl{0%,86%,91%,100%{opacity:0}87%,89.5%,93%{opacity:1}}
+@keyframes f-noir{0%,86%,91%,100%{opacity:1}87%,89.5%,93%{opacity:0}}
+@keyframes f-tr{50%{opacity:.72}}
+@keyframes f-j{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+@keyframes f-passe{from{transform:translateX(-250px)}to{transform:translateX(230px)}}
+@keyframes f-onde{50%{transform:translateX(9px);opacity:.25}}
+@keyframes f-et{50%{opacity:.25}}
+@keyframes f-gr{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}
+@keyframes f-bal{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+@keyframes f-cou{0%,70%,100%{transform:translate(0,4px);opacity:0}76%,82%,88%{transform:translate(9px,0);opacity:1}79%,85%{transform:translate(4px,1px);opacity:1}}
+@keyframes f-fl{from{transform:scaleY(1) skewX(3deg)}to{transform:scaleY(1.2) skewX(-4deg)}}
+@keyframes f-out{0%,60%{opacity:1}66%,100%{opacity:0}}
+@keyframes f-in{0%,60%{opacity:0}66%,100%{opacity:1}}
+@keyframes f-sf{50%{transform:scaleY(1.05)}}
+@keyframes f-des{from{transform:translate(0,0)}to{transform:translate(-3px,4px)}}
+@keyframes f-pous{0%{transform:translate(0,0);opacity:0}30%{opacity:.9}100%{transform:translate(12px,-34px);opacity:0}}
+@keyframes f-trait{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes f-m6{0%{transform:translate(-90px,-120px)}15%{transform:translate(-30px,-130px)}30%{transform:translate(-110px,-60px)}45%{transform:translate(-60px,-90px)}60%{transform:translate(-90px,-50px)}80%{transform:translate(-20px,-40px)}100%{transform:none}}
+@keyframes f-fum{from{transform:translate(0,0);opacity:.8}to{transform:translate(46px,-34px);opacity:0}}
+@keyframes f-rot{to{transform:rotate(360deg)}}
+@keyframes f-vib{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}
+@keyframes f-flip{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes f-monte{0%{transform:translate(113px,264px)}12%{transform:translate(132px,212px)}24%{transform:translate(192px,206px)}26%{transform:translate(196px,206px)}38%{transform:translate(136px,166px)}40%{transform:translate(132px,166px)}52%{transform:translate(194px,124px)}66%{transform:translate(300px,120px)}78%{transform:translate(262px,80px)}86%,100%{transform:translate(226px,76px)}}
+@keyframes f-pens{0%,12%{opacity:0}20%,62%{opacity:1}72%,100%{opacity:0}}
+@keyframes f-part{0%,66%{transform:none;opacity:1}100%{transform:translate(120px,70px);opacity:0}}
+.ecran .pluie{animation:f-pluie .62s linear infinite}.ecran .eclair{opacity:0;animation:f-ecl 5.5s linear infinite}.ecran .noirci{animation:f-noir 5.5s linear infinite}
+.ecran .tremble{animation:f-tr 2.6s ease-in-out infinite}.ecran .jb1{animation:f-j .55s ease-in-out infinite alternate}.ecran .jb2{animation:f-j .55s ease-in-out infinite alternate-reverse}
+.ecran .passe{animation:f-passe 11s linear -3.5s infinite}.ecran .onde{animation:f-onde 3s ease-in-out infinite}.ecran .et{animation:f-et 3s ease-in-out infinite}.ecran .grelot{animation:f-gr .12s linear infinite alternate}
+.ecran .bal{animation:f-bal 1s ease-in-out infinite alternate}.ecran .cou{animation:f-cou 6s linear infinite}.ecran .flamme{animation:f-fl .5s ease-in-out infinite alternate}.ecran .bougie{opacity:0;animation:f-out 9s linear both}.ecran .soufflee{animation:f-in 9s linear both}
+.ecran .souffle{animation:f-sf 4s ease-in-out infinite}.ecran .dessine{animation:f-des .4s ease-in-out infinite alternate}.ecran .pous{animation:f-pous 6s linear infinite}
+.ecran .trait{stroke-dasharray:1 1.2;animation:f-trait 1s ease-out both}.ecran .main6{animation:f-m6 6.5s ease-in-out both}
+.ecran .fumee{animation:f-fum 4s linear infinite}.ecran .roue{animation:f-rot 1s linear infinite}.ecran .vibre,.ecran .fiacre{animation:f-vib .16s linear infinite alternate}.ecran .aig{animation:f-rot 6s linear infinite}.ecran .aigh{transform:rotate(30deg)}
+.ecran .tourne{animation:f-flip .5s ease-out both}.ecran .flotte{animation:f-tr 5s ease-in-out infinite}
+.ecran .monte{transform:translate(226px,76px);animation:f-monte 14s ease-in-out infinite}.ecran .pensee{animation:f-pens 9s linear infinite}.ecran .part{animation:f-part 9s ease-in infinite}
+@media(prefers-reduced-motion:reduce){.ecran .noirci{opacity:.3}}
+.fixe *{animation:none!important}
+details.chap{display:block;padding:0}.chap summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 0;min-height:44px}.chap summary::-webkit-details-marker{display:none}
+.chap summary::after{content:"+";grid-area:1/2;font-size:26px;line-height:1;color:var(--gold)}.chap[open] summary::after{content:"−"}.chap summary>span{grid-column:1/-1}
+.chap .long{display:flex;flex-direction:column;gap:12px;padding:4px 0 18px}.chap .long p{margin:0;line-height:1.55}.chap .ret{border-left:3px solid var(--good);padding-left:11px}
+.mom{list-style:none;margin:0;padding:0}.mom li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}.mom b{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -307,6 +358,8 @@ a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoratio
 <script src="histoire.js"></script>
 <script src="persos.js"></script>
 <script src="lecons.js"></script>
+<script src="chapitres.js"></script>
+<script src="film.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
