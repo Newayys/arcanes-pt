@@ -257,6 +257,16 @@ details.fb-s{display:block;padding:0}
 .pq{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:12px;padding:11px 12px;font-size:15px;line-height:1.45}
 .pq>b{color:var(--gold);font-size:13px}.pq p{margin:0}.pq .pqe{padding-left:10px;border-left:3px solid var(--good);color:var(--ink)}
 .pqf{border-left:3px solid var(--bad);padding-left:10px}
+.avant{margin:0;color:var(--muted);font-size:15.5px;line-height:1.5}.avant b{color:var(--ink)}
+.rec{font-size:16px;line-height:1.55;gap:8px}
+ol.par{list-style:none;margin:2px 0;padding:0 0 0 12px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:9px}
+ol.par span{display:block;color:var(--gold);font-size:13px;font-weight:700}
+.pers{border-top:1px solid var(--line)}.pers summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:44px;padding:8px 0;font-weight:700;line-height:1.35}
+.pers summary::-webkit-details-marker{display:none}.pers summary::after{content:"+";grid-area:1/2;font-size:22px;color:var(--gold)}.pers[open] summary::after{content:"−"}.pers summary>span{grid-column:1/-1;font-weight:400}
+.pers[open]{padding-bottom:10px}.pers>ol,.pers>p{margin:0 0 8px}.pers>p.pqe{padding-left:10px;border-left:3px solid var(--good)}
+#fbx{scroll-margin:12px}
+#go{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0));z-index:3;box-shadow:0 0 0 6px var(--bg2),0 -14px 18px 4px var(--bg2)}
+.vers{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 0}
 a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 </style>
 </head>
@@ -291,6 +301,10 @@ a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoratio
 <script src="lieux.js"></script>
 <script src="coeur.js"></script>
 <script src="pourquoi.js"></script>
+<script src="avant.js"></script>
+<script src="histoire.js"></script>
+<script src="persos.js"></script>
+<script src="lecons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

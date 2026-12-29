@@ -226,9 +226,64 @@ function pourquoi(c, q) {
   if (ci >= 0) { const d = CITATIONS[ci], k = CARTOUCHES[d.k - 1], cq = COEUR.find(z => z.c === ci); return { p: "Sors-la quand le sujet touche à cette idée : « " + k.t.charAt(0).toLowerCase() + k.t.slice(1) + " ». Courte, située et commentée, elle devient une preuve. " + autreEx(k, d.o), e: cq ? PQ_CIT[cq.k] : "", oe: true }; }
   return null;
 }
+/* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
+const VERSION = 7;
+const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
+const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
+function avant(c, q) {
+  const id = c.id, t = c.type, n = +id.slice(1);
+  if (t === "qcm") return AVANT_Q[n]; if (t === "vf") return AVANT_V[n];
+  if (t === "re") return AVANT_TXT[+id.slice(1).split("-")[0]]; if (t === "an") return AVANT_SUJ[+id.slice(1).split("-")[0]];
+  if (t === "jb") return AVANT_TYPE["jb" + c.fam]; if (t === "fn" && c.o === "zola") return AVANT_TYPE.fnzola;
+  return AVANT_TYPE[t] || "";
+}
+const avantHTML = (c, q) => { if (R.M.fast || R.M.exam) return ""; const a = avant(c, q); return a ? `<p class="avant">${riche(a)}</p>` : ""; };
+/* Ce qui se passe à ce moment de l'œuvre, ou la leçon de méthode */
+function histoire(c, q) {
+  const id = c.id, t = c.type, LT = c.o === "zola" ? "L'histoire" : "Ce que raconte le texte";
+  if (LECONS[id]) return ["Pour comprendre", LECONS[id]];
+  if (t === "mo") return ["Pour comprendre", LECON_MO];
+  if (t === "kc") return ["D'où vient cette phrase", HIST_CIT[q.k]];
+  if (["co", "ct", "cq"].includes(t)) return ["D'où vient cette phrase", HIST_CIT[COEUR.find(z => z.c === +id.slice(2)).k]];
+  if (t === "ck") return ["Pour comprendre", HIST_CART[CITATIONS[+id.slice(2)].k - 1]];
+  if (t === "ce") return ["Pour comprendre", HIST_CART[+id.slice(2).split("-")[0] - 1]];
+  if (t === "hi") return [LT, HIST[GROUPE["fpzola" + ROM.indexOf(HISTOIRE[+id.slice(2)].c)]]];
+  if (t === "or") return [LT, HIST[GROUPE[ORD_US[id]]] || HIST_ORDRE[c.o]];
+  return HIST[GROUPE[id]] ? [LT, HIST[GROUPE[id]]] : null;
+}
+/* Les personnages nommés : d'abord celui de la question, puis ceux des réponses, repliés */
+const ficheP = p => `<p>${riche(p.q)}</p><ol class="par">${p.h.map(([m, x]) => `<li><span>${esc(/^[IVX]/.test(m) ? "Ch. " + m : m)}</span><div>${riche(x)}</div></li>`).join("")}</ol><p class="pqe"><b>En dissertation :</b> ${riche(p.d)}</p>`;
+function persos(c, q) {
+  const vus = t => t ? Object.keys(PERSOS).filter(k => (c.o === "all" || PERSOS[k].o === "all" || PERSOS[k].o === c.o) && PERSOS[k].re.test(t)) : [];
+  let un = [], autres = [];
+  const juste = q.kind === "mc" ? String(q.choices[q.ans]) : "";
+  if (c.type === "fn") {
+    const i = +c.id.slice(2 + c.o.length), n = FICHES[c.o].notions, L = FN_PERSO[c.o] || [];
+    un = c.o === "zola" ? (L[i] === "malgras" ? ["malgras", "naudet"] : [L[i]]) : vus(n[i][0]);
+    autres = c.o === "zola" ? q.choices.map(x => L[n.findIndex(z => z[1] === x)]) : vus(n[i][1]);
+  } else if (c.o === "all") autres = [...vus(juste), ...vus(q.x)];
+  else if (q.kind === "order") autres = vus(q.items.join(" "));
+  else {
+    const enonce = vus(q.prompt + " " + (q.k || ["co", "ct", "cq", "ck"].includes(c.type) ? "" : q.quote || ""));
+    const court = q.kind === "mc" && ["qcm", "cq"].includes(c.type) ? vus(juste) : [];
+    const seconds = ["claude", "homere", "narratrice"]; // présents presque partout : ouverts seulement si la question porte sur eux
+    un = [...enonce, ...court].filter(k => !seconds.includes(k)).slice(0, 1);
+    if (!un.length && /^Qui est|^Que fait|^Comment meurt|^À quel héros/.test(q.prompt)) un = [...enonce, ...court].slice(0, 1);
+    autres = [...enonce, ...court, ...vus(q.k ? (coeur(q.k).qui) : juste), ...(q.kind === "mc" && c.type === "qcm" ? vus(q.choices.join(" ")) : []), ...vus(q.x)];
+  }
+  un = [...new Set(un)].filter(k => PERSOS[k]); autres = [...new Set(autres)].filter(k => PERSOS[k] && !un.includes(k)).slice(0, 4);
+  return { un, autres };
+}
+function recitHTML(c, q) {
+  const H = histoire(c, q), P = persos(c, q);
+  const h = H && H[1] ? `<div class="pq rec"><b>${H[0]}</b><p>${riche(H[1])}</p></div>` : "";
+  const u = P.un.map(k => `<div class="pq rec"><b>Qui est ${esc(PERSOS[k].n)} ?</b>${ficheP(PERSOS[k])}</div>`).join("");
+  const a = P.autres.length ? `<div class="pq rec"><b>${P.un.length ? "Les autres personnages" : "Les personnages"}</b>${P.autres.map(k => `<details class="pers"><summary>${esc(PERSOS[k].n)}</summary>${ficheP(PERSOS[k])}</details>`).join("")}</div>` : "";
+  return (c.type === "fn" || /^Qui est/.test(q.prompt) ? u + h : h + u) + a;
+}
 function pqHTML(P, faux) {
   if (!P) return "";
-  return (faux ? `<p class="small pqf"><b>Ton choix :</b> ${esc(faux)}</p>` : "") + `<div class="pq"><b>${P.oe ? "En dissertation" : "À quoi ça sert"}</b><p>${esc(P.p)}</p>${P.e ? `<p class="pqe">${esc(P.e)}</p>` : ""}</div>`;
+  return `<div class="pq"><b>${P.oe ? "En dissertation" : "À quoi ça sert"}</b><p>${esc(P.p)}</p>${P.e ? `<p class="pqe">${esc(P.e)}</p>` : ""}</div>`;
 }
 const cardsOf = g => BANK.filter(c => c.o !== "all" && grp(c.o) === g);
 
@@ -373,7 +428,10 @@ function towerSVG(rec) {
   s += `<g transform="translate(${150 + (210 - recLvl * 11) / 2 + 8},${ty})"><path d="M0 0l14-8v16z" fill="#FFD982"/></g>`;
   return `<svg class="tower" viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${s}</svg>`;
 }
+let MAJ = false; // une nouvelle version est installée : on recharge dès que tu es à l'accueil
+function recharge() { MAJ = false; try { sessionStorage.setItem("maj", "1"); } catch (e) {} location.reload(); }
 function renderHome() {
+  if (MAJ) return recharge();
   const L = ligue(), next = LIGUES[L + 1], dk = dayKey(), dOk = S.dayOk[dk] || 0, nDue = due().length;
   const daily = S.daily[dk];
   $("#v-accueil").innerHTML = `
@@ -411,7 +469,8 @@ function renderHome() {
     <p class="tiny muted">100 % : tu as réussi chaque question trois jours différents. Ces barres mesurent ton travail dans le jeu, pas ta note au concours.</p>
   </div>
   <div class="card"><div class="row sp"><div><h3>Français A</h3><p class="small muted">Une dissertation seule : ce que tu travailles en Français B y sert aussi.</p></div>${S.best.exA ? `<span class="chip">Blanc : ${S.best.exA}/20</span>` : ""}</div>
-    <div class="row"><button class="btn grow" data-go="exA">Épreuve blanche</button><button class="btn grow" data-goto="fiches" data-fiche="a">La fiche</button></div></div>`;
+    <div class="row"><button class="btn grow" data-go="exA">Épreuve blanche</button><button class="btn grow" data-goto="fiches" data-fiche="a">La fiche</button></div></div>
+  <div class="vers"><span class="small muted">Version ${VERSION}</span>${WEB ? `<button class="btn" data-maj>Chercher une mise à jour</button>` : ""}</div>`;
 }
 /* Français B, l'épreuve prioritaire : une séance courte qui alterne résumé et dissertation */
 const seanceResume = () => (S.stats.sb || 0) % 2 === 0;
@@ -489,7 +548,7 @@ function timeFor(q) {
   if (q.kind === "write") return 0; if (q.kind === "letters") return 15 + q.mots.length * 3;
   const base = q.type === "an" ? 45 : q.type === "cf" ? 35 : Math.max(12, 28 - Math.floor(R.floor / 4));
   const read = Math.round(((q.quote || "").length + q.prompt.length + (q.choices || q.items || []).join("").length) / 45);
-  return (base + read) * (q.kind === "order" ? 2 : 1);
+  return (base + read + Math.round((avant(R.card, q) || "").length / 16)) * (q.kind === "order" ? 2 : 1);
 }
 function nextQ() {
   cancelAnimationFrame(timerRAF); clearTimeout(autoT);
@@ -519,7 +578,7 @@ function renderIntro() {
   const q = coeur(R.q.k); cancelAnimationFrame(timerRAF);
   $("#v-jeu").innerHTML = `<div id="hudw">${hud()}</div><div class="qcard"><div class="lbl">${oeChip(q.o)}<span class="chip">Nouvelle citation à apprendre</span></div>
   <blockquote class="grande">${esc(q.t)}</blockquote><p class="small"><b>${esc(q.qui)}</b> · ${esc(q.ou)}${q.n ? "<br>" + esc(q.n) : ""}</p>
-  <p class="small"><b class="gold">Elle sert à dire :</b> ${esc(q.a[0])}</p>${lieuHTML(lieuxDe("", { k: q.k }))}
+  <div class="pq rec"><b>D'où vient cette phrase</b><p>${riche(HIST_CIT[q.k])}</p></div><p class="small"><b class="gold">Elle sert à dire :</b> ${esc(q.a[0])}</p>${lieuHTML(lieuxDe("", { k: q.k }))}
   <p class="small muted">Lis-la deux fois à voix basse, puis cache-la.</p><button class="btn pri wide" data-intro>Cache-la et interroge-moi</button></div>
   <div class="row"><button class="btn" data-quit>Abandonner</button></div>`;
   window.scrollTo(0, 0);
@@ -572,6 +631,7 @@ function renderQ() {
   <div class="timer" id="timer" ${tl ? "" : "hidden"}><i></i></div>
   <div class="qcard">
     <div class="lbl">${q.type === "co" ? "" : oeChip(q.o)}<span class="chip">${typeName[q.type] || ""}${q.step ? " · " + esc(q.step) : ""}</span>${R.M.exam === "B" ? `<span class="chip">${R.n < 8 ? "Résumé " + (R.n + 1) + "/8" : "Dissertation " + (R.n - 7) + "/12"}</span>` : ""}</div>
+    ${avantHTML(R.card, q)}
     ${textBox(q)}
     ${q.type === "an" ? "" : `<p class="prompt">${esc(q.prompt)}</p>`}
     ${q.quote ? `<blockquote>${q.quoteHtml ? esc(q.quote).replace("&lt;u&gt;&lt;/u&gt;", "<u></u>") : esc(q.quote)}</blockquote>` : ""}${q.src && q.type === "an" ? `<p class="tiny muted">${esc(q.src)}</p>` : ""}
@@ -632,12 +692,12 @@ function answer(i) {
   const dead = R.M.lives && R.lives <= 0, LX = lieuxDe(R.card.id, q);
   if (R.M.fast) { $("#fb").innerHTML = LX ? `<p class="small"><b class="gold">Dans le livre :</b> ${esc(lieuCourt(LX))}</p>` : ""; autoT = setTimeout(() => R.bossQ ? bossNext(ok) : nextQ(), ok ? 450 : 1500); return; }
   const PQ = pourquoi(R.card, q), faux = !ok && i >= 0 && PQ?.n && q.w0 ? PQ.n[q.w0.indexOf(q.choices[i])] : "";
-  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"}" id="fbx"><div class="v">${verdict}</div>${right}<p class="small">${esc(q.x)}</p>${pqHTML(PQ, faux)}${lieuHTML(LX)}<button class="btn ${dead ? "pri" : ""} wide" id="go">${dead ? "Voir le bilan" : "Continuer"}</button></div>`;
+  $("#fb").innerHTML = `<div class="fb ${ok ? "ok" : "ko"}" id="fbx"><div class="v">${verdict}</div>${right}<p class="small">${esc(q.x)}</p>${faux ? `<p class="small pqf"><b>Ton choix :</b> ${esc(faux)}</p>` : ""}${recitHTML(R.card, q)}${pqHTML(PQ)}${lieuHTML(LX)}<button class="btn ${dead ? "pri" : ""} wide" id="go">${dead ? "Voir le bilan" : "Continuer"}</button></div>`;
   const hw = $("#hudw"); if (hw) hw.innerHTML = hud();
   const cont = () => { clearTimeout(autoT); if (R.bossQ) return bossNext(ok); if (dead) return endRun(); nextQ(); };
   $("#go").onclick = cont;
   $("#go").focus({ preventScroll: true });
-  $("#fbx").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const fx = $("#fbx"); fx.scrollIntoView({ block: fx.offsetHeight > innerHeight - 30 ? "start" : "nearest", behavior: "smooth" });
 }
 function useJoker(k) {
   if (!R || R.answered || !R.jk?.[k]) return;
@@ -665,6 +725,7 @@ function renderBoss() {
   </div>
   <div class="qcard">
     <div class="lbl"><span class="chip">${esc(q.step)} · ${B.i + 1}/${B.n}</span></div>
+    ${B.i ? "" : avantHTML(R.card, q)}
     ${textBox(q)}
     <p class="prompt">${esc(q.prompt)}</p>
     <div class="choices" id="choices">${q.choices.map((c, i) => `<button class="ch" data-i="${i}"><span class="n">${"ABCD"[i]}</span><span>${esc(c)}</span></button>`).join("")}</div>
@@ -937,7 +998,7 @@ function renderFiches() {
     const tabs = `<div class="seg">${[["res", "Résumé"], ["not", FG === "zola" ? "Personnages" : "Notions"], ["cit", "Citations"]].map(([k, n]) => `<button aria-pressed="${FT === k}" data-ft="${k}">${n}</button>`).join("")}</div>`;
     body = tabs + oes.map(o => { const F = FICHES[o];
       if (FT === "res") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2><p>${esc(F.intro)}</p>${F.parties.map(([t, x]) => `<div class="part"><h3>${esc(t)}</h3><p class="small">${esc(x)}</p></div>`).join("")}</div>`;
-      if (FT === "not") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2>${F.notions.map(([n, d]) => `<div class="ex" style="grid-template-columns:120px minmax(0,1fr)"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join("")}</div>`;
+      if (FT === "not") return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2>${o === "zola" ? `<p class="small muted">Touche un nom pour lire son parcours dans le roman.</p>` + Object.values(PERSOS).filter(p => p.o === "zola").map(p => `<details class="pers"><summary>${esc(p.n)}<span class="small muted">${esc(p.q)}</span></summary>${ficheP(p)}</details>`).join("") : F.notions.map(([n, d]) => `<div class="ex" style="grid-template-columns:120px minmax(0,1fr)"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join("")}</div>`;
       return `<div class="card"><h2 class="c-${FG}">${esc(OEUVRES[o].nom)}</h2>${COEUR.filter(q => q.o === o).map(citLigne).join("")}<details class="fz"><summary><span>Les autres citations, facultatives</span></summary>${CITATIONS.filter((c, i) => c.o === o && !APPRISES.has(i)).map(c => `<div class="cit"><q>${esc(fill(c.t))}</q><span class="small"><b>${esc(c.qui)}</b> · ${esc(c.ref)}</span><span class="small muted">${esc(c.x)} <span class="gold">Cartouche ${c.k}</span></span></div>`).join("")}</details></div>`;
     }).join("");
   }
@@ -1229,9 +1290,14 @@ document.addEventListener("keydown", e => {
 });
 
 if (WEB && "serviceWorker" in navigator && location.protocol === "https:" || WEB && location.hostname === "localhost") {
-  const deja = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (deja) toast("Nouvelle version prête à la prochaine ouverture"); });
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  const deja = !!navigator.serviceWorker.controller; let reg = null;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!deja) return; MAJ = true; if (!$("#v-accueil").hidden) recharge(); else if (R?.live) toast("Nouvelle version : elle s'installera à ton retour à l'accueil"); });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { reg = r; }).catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) reg?.update().catch(() => {}); });
+  document.addEventListener("click", async e => { const b = e.target.closest("[data-maj]"); if (!b) return; b.disabled = true; b.textContent = "Recherche…";
+    try { await reg.update(); } catch (err) { b.disabled = false; b.textContent = "Chercher une mise à jour"; return toast("Pas de connexion : réessaie plus tard"); }
+    if (reg.installing || reg.waiting) { b.textContent = "Installation…"; return; } b.disabled = false; b.textContent = "Chercher une mise à jour"; toast("Tu as déjà la dernière version : " + VERSION); });
+  try { if (sessionStorage.getItem("maj")) { sessionStorage.removeItem("maj"); toast("Appli mise à jour : version " + VERSION); } } catch (e) {}
   navigator.storage?.persist?.().catch(() => {});
 }
 window.__arc = () => R; window.__jeu = () => ({ HV, FZ, S, BANK, R, LIEUX, lieuxDe, coeurQ, compare, cit });
