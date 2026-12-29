@@ -238,7 +238,7 @@ function pourquoi(c, q) {
   return null;
 }
 /* ----- Apprendre en jouant : contexte avant la question, histoire et personnages après la réponse ----- */
-const VERSION = "7.7";
+const VERSION = "7.8";
 const riche = t => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const GROUPE = {}; USAGES.forEach(([ids]) => { const l = ids.split(" "); l.forEach(id => GROUPE[id] = l[0]); });
 function avant(c, q) {
@@ -1116,27 +1116,37 @@ function jauges(j, d) {
 const enTete = (t, k) => `<div class="row sp" style="padding-top:14px"><h2>${t}</h2><button class="btn" data-${k}="quit">Fermer</button></div>`;
 /* ================= Le film : un chapitre en scènes dessinées ================= */
 let FI = null;
-const carteFilm = () => { const c = FILM[0]; return `<div class="card"><div class="ecran fixe">${c.s[0].svg}</div><h2>L'Œuvre en images</h2><p class="small">Chapitre ${c.c}, ${esc(c.t)} : ${c.s.length} scènes en tableaux du XIXe siècle, dans l'ordre du livre, avec les pages.</p><button class="btn pri" data-film="0">${ICON.play} Voir le chapitre ${c.c}</button></div>`; };
+const svgSeul = (s, p) => s.replace(/id="(\w+)"/g, `id="${p}$1"`).replace(/url\(#(\w+)\)/g, `url(#${p}$1)`);
+const carteFilm = () => { const c = FILM[0]; return `<div class="card"><div class="ecran fixe">${svgSeul(c.s[0].svg, "h-")}</div><h2>L'Œuvre en images</h2><p class="small">Tout le roman en ${FILM.reduce((n, c) => n + c.s.length, 0)} scènes animées, avec les pages. Quand on parle d'un tableau, tu peux le regarder de près. Choisis un chapitre.</p><div class="chs">${FILM.map((c, k) => `<button class="btn" data-film="${k}" aria-label="Chapitre ${c.c} : ${esc(c.t)}">${c.c}</button>`).join("")}</div></div>`; };
+const imgTab = (i, alt) => `<img class="tb" src="img/${i}.webp" alt="${esc(alt || "")}">`;
+/* Le tableau regardé de près : points à toucher, ou plusieurs toiles côte à côte */
+function tabFilm(t) {
+  const z = t.z[FI.z], fermer = `<button class="btn" data-film="dos">${esc(t.f || "Revenir à la scène")}</button>`, tete = `<div class="row sp"><h2>${riche(t.t)}</h2><span class="small pg">page ${t.g}</span></div><p>${riche(t.n)}</p>`;
+  if (t.gal) return tete + t.gal.map(([i, h, p, cr]) => `<figure class="card vrai"><img src="img/${i}.webp" alt="${esc(cr.replace(/\*/g, ""))}"><figcaption><h3>${esc(h)}</h3><p>${riche(p)}</p><p class="cred">Image : ${riche(cr)}</p></figcaption></figure>`).join("") + fermer;
+  return `<div class="ecran" style="aspect-ratio:${t.a}"><div class="zoom ${z ? "pres" : ""}" ${z ? `style="transform-origin:${z[4] || z[0]}% ${z[5] || z[1]}%"` : ""}>${imgTab(t.i, t.alt)}</div>${z ? `<button class="loin" data-film="z-1">Vue entière</button>` : t.z.map((q, k) => `<button class="pt" style="left:${q[0]}%;top:${q[1]}%" data-film="z${k}" aria-label="${esc(q[2])}"><i>${k + 1}</i></button>`).join("")}</div>
+  ${t.cr ? `<p class="cred">${riche(t.cr)}</p>` : ""}${tete}${z ? `<div class="card"><h3>${FI.z + 1}. ${esc(z[2])}</h3><p>${riche(z[3])}</p></div>` : ""}
+  ${t.z.length > 1 ? `<div class="noms">${t.z.map((q, k) => `<button class="btn" data-film="z${k}" aria-pressed="${k === FI.z}">${k + 1}. ${esc(q[2])}</button>`).join("")}</div>` : ""}
+  ${t.vrai ? `<figure class="card vrai"><img src="img/${t.vrai.i}.webp" alt="${esc(t.vrai.cr.replace(/\*/g, ""))}" loading="lazy"><figcaption><h3>${esc(t.vrai.h)}</h3><p>${riche(t.vrai.p)}</p><p class="cred">${riche(t.vrai.cr)}</p></figcaption></figure>` : ""}${fermer}`;
+}
 function renderFilm(haut = true) {
   if (R) { R.live = false; R = null; }
-  const c = FILM[FI.c], n = c.s.length, s = c.s[FI.i], fin = FI.i === n - 1, dos = s.dos && FI.dos, z = dos ? s.zones[FI.z] : null;
+  const c = FILM[FI.c], n = c.s.length, s = c.s[FI.i], fin = FI.i === n - 1, dos = s.tab && FI.dos;
   $("#v-jeu").innerHTML = `${enTete("Chapitre " + c.c, "film")}
-  <div class="film"><div class="fbar">${c.s.map((x, k) => `<button class="${k < FI.i ? "vu" : k === FI.i ? "on" : ""}" data-film="s${k}" aria-label="Scène ${k + 1} : ${esc(x.t)}"><i></i></button>`).join("")}</div>
-  <div class="ecran ${dos ? "large" : ""}">${dos ? `<div class="zoom ${z ? "pres" : ""}" ${z ? `style="transform-origin:${z[4] || z[0]}% ${z[5] || z[1]}%"` : ""}>${s.dos}</div>` + (z ? `<button class="loin" data-film="z-1">Vue entière</button>` : s.zones.map((q, k) => `<button class="pt" style="left:${q[0]}%;top:${q[1]}%" data-film="z${k}" aria-label="${esc(q[2])}"><i>${k + 1}</i></button>`).join("")) : s.svg}</div>
-  <p class="cred">${riche(dos ? s.cr2 : s.cr)}</p>
-  <div class="row sp"><h2>${dos ? "<i>Plein air</i>" : esc(s.t)}</h2><span class="small pg">page ${dos ? 86 : s.g}</span></div>
-  <p>${riche(dos ? s.n2 : s.n)}</p>
-  ${s.dos ? (dos ? (z ? `<div class="card"><h3>${FI.z + 1}. ${esc(z[2])}</h3><p>${riche(z[3])}</p></div>` : "") + `<div class="noms">${s.zones.map((q, k) => `<button class="btn" data-film="z${k}" aria-pressed="${k === FI.z}">${k + 1}. ${esc(q[2])}</button>`).join("")}</div><figure class="card vrai"><img src="img/manet.webp" alt="Édouard Manet, Le Déjeuner sur l'herbe, 1863" loading="lazy"><figcaption><h3>Le vrai tableau derrière le roman</h3><p>${riche(s.vrai)}</p><p class="cred">Édouard Manet, <i>Le Déjeuner sur l'herbe</i>, 1863, musée d'Orsay</p></figcaption></figure><button class="btn" data-film="dos">Le remettre contre le mur</button>` : `<button class="btn pri" data-film="dos">Retourner la toile</button>`) : ""}
-  ${s.d ? `<div class="dlg">${s.d.map(([q, x]) => `<p class="${q === "Claude" ? "moi" : ""}"><img src="img/${q === "Claude" ? "claude" : "christine"}.webp" alt=""><b>${esc(q)}</b>«\u00a0${esc(x)}\u00a0»</p>`).join("")}</div>` : ""}
-  <p class="ret"><b>À retenir.</b> ${riche(s.r)}</p>
-  <div class="fnav">${FI.i ? `<button class="btn" data-film="s${FI.i - 1}">Retour</button>` : ""}<button class="btn grow ${s.dos && !dos ? "" : "pri"}" data-film="${fin ? "quiz" : "s" + (FI.i + 1)}">${fin ? "Vérifier : " + c.quiz.length + " questions" : "Scène suivante"}</button></div></div>`;
+  <div class="film"><p class="small chn">${esc(c.t)}</p><div class="fbar">${c.s.map((x, k) => `<button class="${k < FI.i ? "vu" : k === FI.i ? "on" : ""}" data-film="s${k}" aria-label="Scène ${k + 1} : ${esc(x.t)}"><i></i></button>`).join("")}</div>
+  ${dos ? tabFilm(s.tab) : `<div class="ecran">${s.svg}</div>
+  <div class="row sp"><h2>${esc(s.t)}</h2><span class="small pg">page ${s.g}</span></div>
+  <p>${riche(s.n)}</p>
+  ${s.tab ? `<button class="btn pri" data-film="dos">${esc(s.tab.b)}</button>` : ""}
+  ${s.d ? `<div class="dlg">${s.d.map(([q, x]) => `<p class="${q === "Claude" ? "moi" : ""}">${TETE(q)}<b>${esc(q)}</b>«\u00a0${esc(x)}\u00a0»</p>`).join("")}</div>` : ""}
+  <p class="ret"><b>À retenir.</b> ${riche(s.r)}</p>`}
+  <div class="fnav">${FI.i ? `<button class="btn" data-film="s${FI.i - 1}">Retour</button>` : ""}<button class="btn grow ${s.tab && !dos ? "" : "pri"}" data-film="${fin ? "quiz" : "s" + (FI.i + 1)}">${fin ? "Vérifier : " + c.quiz.length + " questions" : "Scène suivante"}</button></div></div>`;
   show("jeu"); if (haut) window.scrollTo(0, 0);
 }
 function filmClic(k) {
   if (k === "quit") { FI = null; if (location.hash === "#accueil") route(); else location.hash = "#accueil"; return; }
   if (/^\d+$/.test(k)) { FI = { c: +k, i: 0, dos: false, z: -1 }; return renderFilm(); }
   if (k === "quiz") { const c = FILM[FI.c], ids = c.quiz; FI = null; return startRun("train", { title: "Chapitre " + c.c, count: ids.length, mk: () => ids.map(x => BANK.find(q => q.id === x)) }); }
-  if (k === "dos") { FI.dos = !FI.dos; FI.z = -1; return renderFilm(false); }
+  if (k === "dos") { FI.dos = !FI.dos; FI.z = -1; return renderFilm(); }
   if (k[0] === "z") { FI.z = +k.slice(1); return renderFilm(false); }
   FI.i = +k.slice(1); FI.dos = false; FI.z = -1; renderFilm();
 }
