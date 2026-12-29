@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arcanes · Français PT</title>
-<meta name="description" content="Jeu de révision pour les épreuves Français A et B de la Banque PT : Platon, Zola, Woolf.">
+<meta name="description" content="Jeu de révision pour les épreuves Français B (et A) de la Banque PT : Platon, Zola, Woolf.">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -236,6 +236,24 @@ blockquote.grande{font-size:23px;line-height:1.35}
 .mur{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.mur i{height:22px;border-radius:4px}
 .pts{display:inline-flex;gap:4px}.pts i{width:16px;height:7px;border-radius:9px}
 .choices[hidden]{display:none}
+/* Français B : carte prioritaire et fiche du jury */
+.prio{border:2px solid var(--gold)}
+.an{font-size:12px;color:var(--gold2);white-space:nowrap}.an::before{content:"("}.an::after{content:")"}
+details.fb-s{display:block;padding:0}
+.fb-s summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;min-height:44px;line-height:1.35}
+.fb-s summary::-webkit-details-marker{display:none}
+.fb-s summary b{font-family:var(--fd);font-size:20px}
+.fb-s summary::after{content:"+";font-size:26px;line-height:1;color:var(--gold)}.fb-s[open] summary::after{content:"−"}
+.fbx{display:flex;flex-direction:column;gap:12px;padding:2px 16px 16px}
+.oui,.non{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.45}
+.oui li,.non li{position:relative;padding-left:26px}
+.oui li::before,.non li::before{position:absolute;left:2px;font-weight:700}
+.oui li::before{content:"✓";color:var(--good)}.non li::before{content:"✗";color:var(--bad)}
+.duo{display:flex;flex-direction:column;gap:8px;background:var(--bg2);border-radius:12px;padding:12px;font-size:15px}
+.duo .k,.duo .o{padding-left:10px;border-left:3px solid var(--bad)}.duo .k{color:var(--muted)}.duo .o{border-color:var(--good)}
+.rang{margin:0;padding-left:24px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.45}.rang li::marker{color:var(--gold);font-weight:700}
+.bar2{display:flex;gap:4px;font-size:13px;color:#1B1408}.bar2 div{background:var(--gold);padding:8px 10px;border-radius:10px 4px 4px 10px}.bar2 div+div{background:var(--gold2);border-radius:4px 10px 10px 4px}.bar2 b{display:block;font-size:15px}
+.hor{display:flex;flex-direction:column;gap:8px;font-size:15px}.hor div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}.hor b{color:var(--gold);white-space:nowrap}
 a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 </style>
 </head>
@@ -264,6 +282,8 @@ a.btn.lien{display:flex;align-items:center;justify-content:center;text-decoratio
 
 <script src="data.js"></script>
 <script src="epreuves.js"></script>
+<script src="jury.js"></script>
+<script src="longs.js"></script>
 <script src="recit.js"></script>
 <script src="lieux.js"></script>
 <script src="coeur.js"></script>
